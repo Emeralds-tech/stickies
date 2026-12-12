@@ -31,7 +31,7 @@ To preview on your phone over the same Wi-Fi, open the network address that `ser
 
 ## Install on your phone
 
-Host the folder on any static HTTPS host (GitHub Pages, Netlify, Cloudflare Pages, Vercel, etc.). GitHub Pages is free and works well:
+Stickies is already published at the live link above — open it on your phone and follow the install steps below. To publish your own copy instead, host this folder on any static HTTPS host (GitHub Pages, Netlify, Cloudflare Pages, Vercel, etc.). GitHub Pages is free and works well:
 
 1. Create a new **public** GitHub repository called `stickies`.
 2. Upload these files to the repository's root.
