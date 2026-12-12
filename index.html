@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stickies</title>
+  <meta name="description" content="A pocket full of sticky notes. Write it down, pick a color, and it saves on your phone.">
+  <meta name="theme-color" content="#f5efe3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1812" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Stickies">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="preload" href="./fonts/Caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <h1>Stickies</h1>
+      </div>
+      <span class="count" id="count" aria-live="polite">0 notes</span>
+    </header>
+
+    <main id="notes" class="notes" aria-label="Your notes"></main>
+
+    <div class="empty" id="empty" hidden>
+      <p class="empty-title">Nothing stuck here yet</p>
+      <p class="empty-hint">Tap the <span class="plus-inline" aria-hidden="true">+</span> button to write your first note. It saves automatically, right on your phone.</p>
+    </div>
+
+    <button class="fab" id="add" type="button" aria-label="Add a new note" title="New note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+      <span id="toast-msg"></span>
+      <button id="toast-action" type="button" hidden>Undo</button>
+    </div>
+  </div>
+
+  <noscript>
+    <p style="max-width:32rem;margin:2rem auto;padding:0 1.25rem;font-family:system-ui,sans-serif;">
+      Stickies needs JavaScript to save and show your notes. Please enable it and reload the page.
+    </p>
+  </noscript>
+
+  <script src="./app.js"></script>
+</body>
+</html>
