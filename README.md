@@ -1,5 +1,7 @@
 # Stickies
 
+**Live app:** <https://emeralds-tech.github.io/stickies/>
+
 A pocket-sized sticky-note app for your phone. Tap the **+**, write, pick a color — it saves automatically on your device. No account, no sync, no tracking.
 
 Built as a tiny installable web app (PWA), so it opens full-screen from your home screen and works offline.
