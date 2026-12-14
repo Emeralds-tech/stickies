@@ -736,6 +736,28 @@ button {
   color: #557d38;
 }
 
+/* The floating Android panel is narrower than a normal phone viewport. */
+@media (max-width: 340px) {
+  .sync-card {
+    padding: 22px 16px 18px;
+  }
+
+  .sync-card h2 {
+    font-size: 30px;
+  }
+
+  .sync-intro {
+    margin-bottom: 14px;
+    font-size: 12.5px;
+  }
+
+  .sync-actions {
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+}
+
 .swatch:focus-visible,
 .delete:focus-visible,
 .fab:focus-visible,
