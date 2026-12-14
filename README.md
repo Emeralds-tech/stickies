@@ -2,7 +2,7 @@
 
 **Live app:** <https://emeralds-tech.github.io/stickies/>
 
-A pocket-sized sticky-note app for your phone. Tap the **+**, write, pick a color — it saves automatically on your device. No account, no sync, no tracking.
+A pocket-sized sticky-note app for your phone. Tap the **+**, write, pick a color — it saves automatically on your device and works offline. Optional sync keeps the same notes on your phone and computer.
 
 Built as a tiny installable web app (PWA), so it opens full-screen from your home screen and works offline.
 
@@ -12,6 +12,9 @@ Built as a tiny installable web app (PWA), so it opens full-screen from your hom
 
 - Unlimited sticky notes with six paper colors
 - Autosave to your device, with delete + undo
+- Optional cross-device sync with email sign-in
+- Local-first: notes work offline; sync starts only when you sign in
+- Deletions sync too, with undo on the device where you deleted
 - Mobile-first layout, light and dark themes
 - Installable to your home screen (iPhone and Android)
 - Works offline after the first load
@@ -56,14 +59,51 @@ gh repo create stickies --public --source=. --push
 
 Then enable GitHub Pages in the repo's **Settings → Pages** (choose branch `main`, folder `/ (root)`).
 
+## Sync across devices
+
+Sync is optional. Without it, notes stay on the device where you write them.
+
+1. On the first device, tap the **cloud icon** in the header and choose **Create account**.
+2. Use an email and a password with at least 8 characters.
+3. On your other device, open Stickies, tap the cloud icon, and **Sign in** with the same email and password.
+4. Notes from both devices merge. New edits and deletions sync automatically when online.
+
+The email is only used as your account name. This project has email confirmation turned off, so there is no confirmation email or code. Use a password you will remember — the app does not have a password-reset screen yet.
+
+The first-run welcome note is local-only. It disappears once your account has real notes, so it is not duplicated on every device.
+
 ## Where your notes live
 
-Notes are stored in your browser's `localStorage` on the device where you use the app.
+**Without signing in:** notes are stored in your browser's `localStorage` on that device. They are not uploaded anywhere. Clearing site data, resetting the phone, or uninstalling the browser removes them.
 
-- They are **not** uploaded anywhere and do **not** sync between devices.
-- Clearing the browser's site data, resetting the phone, or uninstalling the browser removes them.
-- For the safest home on iOS, install the app to your home screen and leave it there.
-- To use it on a second device, open the site there too — each device gets its own notes.
+**With sync:** notes are still saved locally first, and also stored in your private Supabase account. Row-level security means only your signed-in account can read or write its notes. The public anon key in `config.js` cannot read other accounts.
+
+- Offline edits wait on the device and sync when you reconnect.
+- Deleting a note leaves a small tombstone so the deletion reaches your other devices.
+- On a new phone, install or open Stickies, sign in, and your notes download.
+- Signing out stops syncing but keeps the local copy on that device.
+- Clearing site data or uninstalling removes the local copy; signing in again restores it from your account.
+- Free Supabase projects can pause after a period of inactivity (currently about a week). The notes are kept — restore the project in the Supabase dashboard to resume sync.
+
+## Sync setup (for your own deployment)
+
+The checked-in `config.js` points at the project used by the live app. To use your own Supabase project:
+
+1. Create a free project at <https://supabase.com>.
+2. Open the SQL editor and run [`supabase/schema.sql`](supabase/schema.sql).
+3. In **Authentication → URL Configuration**, set the Site URL to your deployed URL and add any local/preview origins.
+4. In **Authentication → Providers → Email**, turn off **Confirm email** (or keep it on and confirm each account once).
+5. Copy the **Project URL** and the **anon public** key from **Settings → API** into `config.js`.
+6. Bump `CACHE_NAME` in `sw.js` after changing `config.js`, then redeploy.
+
+Never put the `service_role` key in `config.js` or any file served to the browser.
+
+### How the sync works
+
+- Each note has an `updatedAt` timestamp; the newest version wins. Deletes are tombstones with a timestamp, so they propagate and can be undone.
+- `sync.js` signs in, refreshes sessions, pulls, merges, and pushes after edits, on reconnect, on focus, and periodically while open.
+- `sync_notes()` in `supabase/schema.sql` performs the server-side last-write-wins write. It is the only write path; the table is select-only for signed-in users.
+- The welcome note is marked `seed` and is never uploaded.
 
 ## Customize
 
@@ -72,6 +112,7 @@ Notes are stored in your browser's `localStorage` on the device where you use th
 - **Welcome note:** edit `seedNote()` in `app.js`.
 - **Icons:** replace the PNGs in `icons/` (the SVGs are the sources).
 - **App name:** update `index.html` and `manifest.webmanifest`.
+- **Sync project:** edit `config.js` (see the setup section above).
 
 After changing deployed files, the service worker refreshes them in the background. If you make a big change and want to force a fresh cache, bump `CACHE_NAME` in `sw.js`.
 
@@ -81,9 +122,13 @@ After changing deployed files, the service worker refreshes them in the backgrou
 index.html            App shell
 styles.css            All styles
 app.js                Notes, autosave, undo, interactions
+config.js             Supabase URL + public anon key
+sync-core.js          Local/remote merge logic
+sync.js               Sign-in and background sync
 serve.js              Tiny local preview server
 manifest.webmanifest  PWA metadata
 sw.js                 Offline cache
+supabase/schema.sql   Database table, RLS, and sync function
 icons/                App icons and favicon
 fonts/                Caveat handwriting font + OFL license
 ```

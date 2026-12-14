@@ -24,7 +24,15 @@
         <span class="mark" aria-hidden="true"></span>
         <h1>Stickies</h1>
       </div>
-      <span class="count" id="count" aria-live="polite">0 notes</span>
+      <div class="top-actions">
+        <span class="count" id="count" aria-live="polite">0 notes</span>
+        <button class="sync-btn" id="sync-open" type="button" aria-label="Sync notes — not signed in" title="Sync notes">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17.2 9.5 4.25 4.25 0 0 1 17 18H7Z"/>
+          </svg>
+          <span class="sync-dot" aria-hidden="true"></span>
+        </button>
+      </div>
     </header>
 
     <main id="notes" class="notes" aria-label="Your notes"></main>
@@ -42,6 +50,43 @@
       <span id="toast-msg"></span>
       <button id="toast-action" type="button" hidden>Undo</button>
     </div>
+
+    <dialog class="sync-dialog" id="sync-dialog" aria-labelledby="sync-title">
+      <div class="sync-card">
+        <button class="sync-close" id="sync-close" type="button" aria-label="Close sync">&times;</button>
+        <h2 id="sync-title">Sync your notes</h2>
+        <p class="sync-intro">
+          Sign in to keep the same notes on your phone and computer. Notes stay on this
+          device and work offline. Signing in merges this device's notes with your account.
+        </p>
+
+        <div id="sync-signed-out">
+          <label class="sync-label" for="sync-email">Email</label>
+          <input class="sync-input" id="sync-email" type="email" autocomplete="email"
+                 inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+
+          <label class="sync-label" for="sync-password">Password</label>
+          <input class="sync-input" id="sync-password" type="password"
+                 autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
+
+          <div class="sync-actions">
+            <button class="sync-primary" id="sync-signin" type="button">Sign in</button>
+            <button class="sync-secondary" id="sync-signup" type="button">Create account</button>
+          </div>
+        </div>
+
+        <div id="sync-signed-in" hidden>
+          <p class="sync-account" id="sync-account"></p>
+          <p class="sync-meta" id="sync-meta"></p>
+          <div class="sync-actions">
+            <button class="sync-primary" id="sync-now" type="button">Sync now</button>
+            <button class="sync-secondary" id="sync-signout" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
+      </div>
+    </dialog>
   </div>
 
   <noscript>
@@ -50,6 +95,9 @@
     </p>
   </noscript>
 
+  <script src="./config.js"></script>
+  <script src="./sync-core.js"></script>
+  <script src="./sync.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

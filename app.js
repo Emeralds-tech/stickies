@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'stickies.v1';
   const SAVE_DELAY = 350;
+  const SEED_TEXT = 'Welcome to Stickies.\n\nTap + for a new note, choose a color, and just start typing. Everything saves right here on your phone.';
 
   const COLORS = [
     { id: 'yellow', name: 'Yellow', bg: '#ffef9f', ink: '#4a3b0f' },
@@ -23,6 +24,7 @@
   const toastAction = document.getElementById('toast-action');
 
   let notes = [];
+  let deleted = {};
   let firstRun = false;
   let saveTimer = null;
   let saveFailed = false;
@@ -39,11 +41,32 @@
     const now = Date.now();
     return {
       id: uid(),
-      text: 'Welcome to Stickies.\n\nTap + for a new note, choose a color, and just start typing. Everything saves right here on your phone.',
+      text: SEED_TEXT,
       color: 'yellow',
       createdAt: now,
       updatedAt: now,
+      seed: true,
     };
+  }
+
+  function normalizeNote(note, detectSeed) {
+    const created = Number.isFinite(note.createdAt) ? note.createdAt : Date.now();
+    const normalized = {
+      id: note.id,
+      text: typeof note.text === 'string' ? note.text : '',
+      color: colorMap.has(note.color) ? note.color : 'yellow',
+      createdAt: created,
+      updatedAt: Number.isFinite(note.updatedAt) ? note.updatedAt : created,
+    };
+    if (note.seed) {
+      normalized.seed = true;
+    } else if (detectSeed && normalized.color === 'yellow' && normalized.text === SEED_TEXT) {
+      // Older installs did not mark the instructional note. Treat it as a
+      // local-only seed so signing in on several devices does not create
+      // duplicate welcome notes.
+      normalized.seed = true;
+    }
+    return normalized;
   }
 
   function load() {
@@ -54,16 +77,16 @@
         const list = Array.isArray(data && data.notes) ? data.notes : [];
         notes = list
           .filter((note) => note && typeof note === 'object' && typeof note.id === 'string' && note.id)
-          .map((note) => {
-            const created = Number.isFinite(note.createdAt) ? note.createdAt : Date.now();
-            return {
-              id: note.id,
-              text: typeof note.text === 'string' ? note.text : '',
-              color: colorMap.has(note.color) ? note.color : 'yellow',
-              createdAt: created,
-              updatedAt: Number.isFinite(note.updatedAt) ? note.updatedAt : created,
-            };
-          });
+          .map((note) => normalizeNote(note, true));
+
+        deleted = {};
+        const tombstones = data && data.deleted && typeof data.deleted === 'object'
+          ? data.deleted
+          : {};
+        for (const id of Object.keys(tombstones)) {
+          const timestamp = Number(tombstones[id]);
+          if (id && Number.isFinite(timestamp)) deleted[id] = timestamp;
+        }
         return;
       }
     } catch (error) {
@@ -74,11 +97,22 @@
     notes = [seedNote()];
   }
 
-  function persist() {
+  function requestSync() {
+    if (window.StickiesSync) window.StickiesSync.requestSync();
+  }
+
+  function persistState(fromRemote) {
     clearTimeout(saveTimer);
     saveTimer = null;
+    for (const note of notes) {
+      delete deleted[note.id];
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, notes }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 2,
+        notes,
+        deleted,
+      }));
       saveFailed = false;
     } catch (error) {
       console.error('Stickies: could not save notes.', error);
@@ -87,6 +121,30 @@
         showToast('Could not save your changes. Storage may be full.');
       }
     }
+    if (!fromRemote) requestSync();
+  }
+
+  function persist() {
+    persistState(false);
+  }
+
+  function applyRemoteState(state) {
+    const incoming = Array.isArray(state.notes) ? state.notes : [];
+    notes = incoming
+      .filter((note) => note && typeof note === 'object' && typeof note.id === 'string' && note.id)
+      .map((note) => normalizeNote(note, false));
+
+    deleted = {};
+    const tombstones = state.deleted && typeof state.deleted === 'object'
+      ? state.deleted
+      : {};
+    for (const id of Object.keys(tombstones)) {
+      const timestamp = Number(tombstones[id]);
+      if (id && Number.isFinite(timestamp)) deleted[id] = timestamp;
+    }
+
+    render();
+    persistState(true);
   }
 
   function scheduleSave() {
@@ -168,8 +226,13 @@
       swatch.setAttribute('aria-pressed', String(color.id === note.color));
       swatch.addEventListener('click', () => {
         note.color = color.id;
+        note.updatedAt = Date.now();
+        delete note.seed;
         card.style.setProperty('--note-bg', color.bg);
         card.style.setProperty('--note-ink', color.ink);
+        time.dataset.ts = String(note.updatedAt);
+        time.dateTime = new Date(note.updatedAt).toISOString();
+        time.textContent = formatTime(note.updatedAt);
         swatches.querySelectorAll('.swatch').forEach((button) => {
           button.setAttribute('aria-pressed', String(button === swatch));
         });
@@ -185,6 +248,7 @@
     text.addEventListener('input', () => {
       note.text = text.value;
       note.updatedAt = Date.now();
+      delete note.seed;
       time.dataset.ts = String(note.updatedAt);
       time.dateTime = new Date(note.updatedAt).toISOString();
       time.textContent = formatTime(note.updatedAt);
@@ -249,11 +313,14 @@
     const index = notes.indexOf(note);
     if (index === -1) return;
 
+    if (!note.seed) deleted[note.id] = Date.now();
     notes.splice(index, 1);
     render();
     persist();
 
     showToast('Note deleted', 'Undo', () => {
+      delete deleted[note.id];
+      note.updatedAt = Date.now();
       const restoredAt = Math.max(0, Math.min(index, notes.length));
       notes.splice(restoredAt, 0, note);
       render();
@@ -309,6 +376,13 @@
   load();
   render();
   if (firstRun) persist();
+
+  if (window.StickiesSync) {
+    window.StickiesSync.init({
+      getState: () => ({ notes, deleted }),
+      applyState: applyRemoteState,
+    });
+  }
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready

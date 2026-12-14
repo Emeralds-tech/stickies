@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stickies-v3';
+const CACHE_NAME = 'stickies-v4';
 const INDEX_URL = new URL('./index.html', self.location.href).href;
 
 const APP_SHELL = [
@@ -6,6 +6,9 @@ const APP_SHELL = [
   './index.html',
   './styles.css',
   './app.js',
+  './config.js',
+  './sync-core.js',
+  './sync.js',
   './manifest.webmanifest',
   './fonts/Caveat-latin.woff2',
   './fonts/Caveat-latin-ext.woff2',
