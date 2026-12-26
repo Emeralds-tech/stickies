@@ -14,9 +14,11 @@ Built as a tiny installable web app (PWA), so it opens full-screen from your hom
 - Autosave to your device, with delete + undo
 - Share a note to WhatsApp, email, or any other app through your device's share sheet
 - Hide notes from your board and bring them back from the Hidden notes tray
+- Optional passcode lock for Hidden notes on each device
 - Optional cross-device sync with email sign-in
 - Local-first: notes work offline; sync starts only when you sign in
 - Deletions sync too, with undo on the device where you deleted
+- Hidden notes passcode stays device-local and is not synced
 - Mobile-first layout, light and dark themes
 - Installable to your home screen (iPhone and Android)
 - Works offline after the first load
@@ -80,7 +82,9 @@ The first-run welcome note is local-only. It disappears once your account has re
 - **Share** opens your phone's or computer's share sheet, so you can send the note through WhatsApp, email, messages, or any other app. If the browser has no share sheet, Stickies shows a small share dialog with **WhatsApp**, **Email**, and **Copy text** instead. In the floating Android app, Share opens Android's share sheet.
 - **Hide** tucks a note away from the main board. The **Hidden notes** bar at the top shows how many notes are hidden; tap it to preview them and **Unhide** any note. Right after hiding, **Undo** in the toast brings the note back too.
 - Hiding is local to each device. The note itself (text and color) still syncs as usual, but whether it is hidden is not uploaded, so a note hidden on one device can still be visible on another.
-- Hidden notes are not locked or encrypted. Anyone using the device can open the Hidden notes list.
+- **Lock Hidden notes with a passcode.** Open **Hidden notes** and tap **Set a passcode**, then choose a 4–8 digit code and confirm it. After that, opening Hidden notes asks for the code; it locks again every time the dialog closes, the page is reloaded, or the app goes to the background. You can **Change passcode** or **Remove passcode** from the unlocked Hidden notes list.
+- The passcode is stored only on this device as a salted PBKDF2 hash (not plain text) and is never synced or uploaded. There is no way to reset it from the app — if you forget it, you can only get back into Hidden notes by clearing Stickies' site data, which also removes local notes unless they are synced.
+- The passcode gates the Hidden notes list in the app. It does not encrypt the notes themselves — the text stays in local storage and sync so the rest of the app keeps working. With the passcode on, the Hidden notes bar stays visible with a lock icon so you can open it even when no notes are hidden.
 
 ## Where your notes live
 

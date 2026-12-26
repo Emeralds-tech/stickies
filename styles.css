@@ -292,6 +292,22 @@ button {
   border-radius: 999px;
 }
 
+.hidden-lock {
+  display: inline-grid;
+  place-items: center;
+  opacity: 0.8;
+}
+
+.hidden-lock svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .note {
   position: relative;
   padding: 38px 20px 11px;
@@ -831,6 +847,121 @@ button {
   gap: 12px;
 }
 
+.hidden-empty {
+  margin: 0;
+  padding: 12px 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.hidden-passcode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.passcode-action {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 12px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  background: rgba(87, 66, 32, 0.06);
+  border: 1px solid rgba(87, 66, 32, 0.16);
+  border-radius: 999px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.passcode-action:hover {
+  background: rgba(87, 66, 32, 0.11);
+  border-color: rgba(87, 66, 32, 0.26);
+}
+
+.passcode-action svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.passcode-action-danger {
+  color: #9c3f2b;
+  background: transparent;
+  border-color: rgba(156, 63, 43, 0.2);
+}
+
+.passcode-action-danger:hover {
+  background: rgba(156, 63, 43, 0.07);
+  border-color: rgba(156, 63, 43, 0.34);
+}
+
+.lock-badge {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 4px 0 14px;
+  color: var(--ink);
+  background: rgba(87, 66, 32, 0.07);
+  border: 1px solid rgba(87, 66, 32, 0.1);
+  border-radius: 50%;
+}
+
+.lock-badge svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.passcode-input {
+  letter-spacing: 0.16em;
+}
+
+.passcode-input::placeholder {
+  letter-spacing: normal;
+}
+
+.passcode-form .sync-actions {
+  margin-top: 8px;
+}
+
+.form-msg {
+  min-height: 1.3em;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.form-msg[data-kind="error"] {
+  color: #b4462f;
+}
+
+.form-msg[data-kind="ok"] {
+  color: #557d38;
+}
+
+.passcode-note {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
 .hidden-note {
   padding: 13px 14px 11px;
   color: var(--note-ink, #4a3b0f);
@@ -1103,6 +1234,7 @@ button {
 .note-tool:focus-visible,
 .unhide-btn:focus-visible,
 .hidden-toggle:focus-visible,
+.passcode-action:focus-visible,
 .share-option:focus-visible,
 .fab:focus-visible,
 .toast button:focus-visible,
@@ -1193,6 +1325,44 @@ button {
 
   .hidden-count {
     background: rgba(255, 255, 255, 0.1);
+  }
+
+  .hidden-lock {
+    opacity: 0.9;
+  }
+
+  .passcode-action {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.13);
+  }
+
+  .passcode-action:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .passcode-action-danger {
+    color: #f0a48e;
+    background: transparent;
+    border-color: rgba(240, 164, 142, 0.26);
+  }
+
+  .passcode-action-danger:hover {
+    background: rgba(240, 164, 142, 0.1);
+    border-color: rgba(240, 164, 142, 0.4);
+  }
+
+  .lock-badge {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .form-msg[data-kind="error"] {
+    color: #f0a48e;
+  }
+
+  .form-msg[data-kind="ok"] {
+    color: #a8cc86;
   }
 
   .share-option {

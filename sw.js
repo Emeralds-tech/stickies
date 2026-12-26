@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stickies-v6';
+const CACHE_NAME = 'stickies-v7';
 const INDEX_URL = new URL('./index.html', self.location.href).href;
 
 const APP_SHELL = [

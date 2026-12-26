@@ -2,6 +2,10 @@
   'use strict';
 
   const STORAGE_KEY = 'stickies.v1';
+  const PASSCODE_KEY = 'stickies.hiddenPasscode.v1';
+  const PASSCODE_ITERATIONS = 210000;
+  const PASSCODE_MIN = 4;
+  const PASSCODE_MAX = 8;
   const SAVE_DELAY = 350;
   const SEED_TEXT = 'Welcome to Stickies.\n\nTap + for a new note, choose a color, and just start typing. Everything saves right here on your phone.';
 
@@ -31,10 +35,35 @@
   const toastMsg = document.getElementById('toast-msg');
   const toastAction = document.getElementById('toast-action');
   const hiddenToggleBtn = document.getElementById('hidden-toggle');
+  const hiddenLockBadge = document.getElementById('hidden-lock-badge');
   const hiddenCountEl = document.getElementById('hidden-count');
   const hiddenDialog = document.getElementById('hidden-dialog');
   const hiddenClose = document.getElementById('hidden-close');
+  const hiddenTitle = document.getElementById('hidden-title');
+  const hiddenListView = document.getElementById('hidden-list-view');
+  const hiddenIntro = document.getElementById('hidden-intro');
+  const hiddenEmptyEl = document.getElementById('hidden-empty');
   const hiddenList = document.getElementById('hidden-list');
+  const hiddenSetPasscodeBtn = document.getElementById('hidden-set-passcode');
+  const hiddenChangePasscodeBtn = document.getElementById('hidden-change-passcode');
+  const hiddenRemovePasscodeBtn = document.getElementById('hidden-remove-passcode');
+  const hiddenPasscodeStatus = document.getElementById('hidden-passcode-status');
+  const hiddenLockView = document.getElementById('hidden-lock-view');
+  const hiddenUnlockForm = document.getElementById('hidden-unlock-form');
+  const hiddenUnlockInput = document.getElementById('hidden-unlock-input');
+  const hiddenUnlockSubmit = document.getElementById('hidden-unlock-submit');
+  const hiddenUnlockMsg = document.getElementById('hidden-unlock-msg');
+  const hiddenPasscodeView = document.getElementById('hidden-passcode-view');
+  const hiddenPasscodeIntro = document.getElementById('hidden-passcode-intro');
+  const hiddenPasscodeForm = document.getElementById('hidden-passcode-form');
+  const passcodeNewInput = document.getElementById('passcode-new');
+  const passcodeConfirmInput = document.getElementById('passcode-confirm');
+  const passcodeSaveBtn = document.getElementById('passcode-save');
+  const passcodeCancelBtn = document.getElementById('passcode-cancel');
+  const passcodeFormMsg = document.getElementById('passcode-form-msg');
+  const hiddenRemoveView = document.getElementById('hidden-remove-view');
+  const hiddenRemoveConfirm = document.getElementById('hidden-remove-confirm');
+  const hiddenRemoveCancel = document.getElementById('hidden-remove-cancel');
   const shareDialog = document.getElementById('share-dialog');
   const shareClose = document.getElementById('share-close');
   const sharePreview = document.getElementById('share-preview');
@@ -47,6 +76,12 @@
   let notes = [];
   let deleted = {};
   let hidden = {};
+  let passcode = null;
+  let hiddenUnlocked = false;
+  let hiddenView = 'list';
+  let hiddenShownCount = 0;
+  let hiddenSession = 0;
+  let passcodeBusy = false;
   let firstRun = false;
   let saveTimer = null;
   let saveFailed = false;
@@ -138,6 +173,113 @@
 
   function requestSync() {
     if (window.StickiesSync) window.StickiesSync.requestSync();
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function base64ToBytes(text) {
+    const binary = atob(text);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function subtleCrypto() {
+    return window.crypto && window.crypto.subtle
+      && typeof window.crypto.subtle.deriveBits === 'function'
+      ? window.crypto.subtle
+      : null;
+  }
+
+  function loadPasscode() {
+    try {
+      const raw = localStorage.getItem(PASSCODE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.version !== 1
+        || !Number.isInteger(data.iterations)
+        || data.iterations < 1000 || data.iterations > 5000000
+        || typeof data.salt !== 'string'
+        || typeof data.hash !== 'string') {
+        return null;
+      }
+      const salt = base64ToBytes(data.salt);
+      const hash = base64ToBytes(data.hash);
+      if (salt.length < 8 || hash.length !== 32) return null;
+      return { iterations: data.iterations, salt, hash };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function savePasscode(record) {
+    try {
+      localStorage.setItem(PASSCODE_KEY, JSON.stringify({
+        version: 1,
+        iterations: record.iterations,
+        salt: bytesToBase64(record.salt),
+        hash: bytesToBase64(record.hash),
+      }));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async function derivePasscode(text, salt, iterations) {
+    const subtle = subtleCrypto();
+    if (!subtle) throw new Error('Web Crypto is unavailable.');
+    const key = await subtle.importKey(
+      'raw',
+      new TextEncoder().encode(text),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const bits = await subtle.deriveBits(
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+      key,
+      256
+    );
+    return new Uint8Array(bits);
+  }
+
+  async function createPasscodeRecord(text) {
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const hash = await derivePasscode(text, salt, PASSCODE_ITERATIONS);
+    return { iterations: PASSCODE_ITERATIONS, salt, hash };
+  }
+
+  function sameBytes(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+    return diff === 0;
+  }
+
+  async function checkPasscode(text) {
+    if (!passcode) return false;
+    const derived = await derivePasscode(text, passcode.salt, passcode.iterations);
+    return sameBytes(derived, passcode.hash);
+  }
+
+  function filterPasscodeInput(input) {
+    const digits = input.value.replace(/\D/g, '').slice(0, PASSCODE_MAX);
+    if (digits !== input.value) input.value = digits;
+  }
+
+  function setFormMessage(el, text, kind) {
+    el.textContent = text;
+    if (kind) el.dataset.kind = kind;
+    else delete el.dataset.kind;
+  }
+
+  function hiddenNotesNow() {
+    return notes.filter((note) => hidden[note.id]);
   }
 
   function persistState(fromRemote, skipSync) {
@@ -381,21 +523,265 @@
     return item;
   }
 
-  function renderHiddenList(hiddenNotes) {
-    const wasOpen = hiddenDialog.open;
-    hiddenList.replaceChildren(...hiddenNotes.map(buildHiddenItem));
-    if (hiddenNotes.length === 0 && wasOpen) {
-      hiddenDialog.close();
-      window.setTimeout(() => addBtn.focus({ preventScroll: true }), 0);
+  function updateHiddenBar() {
+    const count = hiddenNotesNow().length;
+    hiddenToggleBtn.hidden = count === 0 && !passcode;
+    hiddenCountEl.textContent = String(count);
+    hiddenLockBadge.hidden = !passcode;
+    hiddenToggleBtn.title = passcode ? 'Hidden notes (passcode on)' : '';
+  }
+
+  function refreshHiddenList() {
+    const listOpen = hiddenDialog.open && hiddenView === 'list';
+    const locked = Boolean(passcode) && !hiddenUnlocked;
+    if (!listOpen || locked) {
+      if (hiddenList.childElementCount > 0) hiddenList.replaceChildren();
+      hiddenEmptyEl.hidden = true;
+      hiddenShownCount = 0;
+      return;
     }
+
+    const items = hiddenNotesNow();
+    if (items.length === 0 && hiddenShownCount > 0) {
+      hiddenDialog.close();
+      resetHiddenDialog();
+      window.setTimeout(() => addBtn.focus({ preventScroll: true }), 0);
+      return;
+    }
+
+    hiddenList.replaceChildren(...items.map(buildHiddenItem));
+    hiddenEmptyEl.hidden = items.length > 0;
+    hiddenShownCount = items.length;
+  }
+
+  function setHiddenView(view, statusText = '') {
+    hiddenView = view;
+    const isList = view === 'list';
+    const isLock = view === 'lock';
+    const isForm = view === 'set' || view === 'change';
+    const isRemove = view === 'remove';
+
+    hiddenListView.hidden = !isList;
+    hiddenLockView.hidden = !isLock;
+    hiddenPasscodeView.hidden = !isForm;
+    hiddenRemoveView.hidden = !isRemove;
+
+    if (isList || isLock) {
+      hiddenTitle.textContent = 'Hidden notes';
+    } else if (view === 'set') {
+      hiddenTitle.textContent = 'Set passcode';
+    } else if (view === 'change') {
+      hiddenTitle.textContent = 'Change passcode';
+    } else {
+      hiddenTitle.textContent = 'Remove passcode?';
+    }
+
+    if (isList) {
+      hiddenIntro.textContent = passcode
+        ? 'Hidden on this device. Tap Unhide to put a note back on your board.'
+        : 'Hidden on this device, but not locked. Anyone using this device can open this list.';
+      hiddenSetPasscodeBtn.hidden = Boolean(passcode);
+      hiddenChangePasscodeBtn.hidden = !passcode;
+      hiddenRemovePasscodeBtn.hidden = !passcode;
+      hiddenPasscodeStatus.textContent = statusText;
+      refreshHiddenList();
+    } else {
+      hiddenList.replaceChildren();
+      hiddenEmptyEl.hidden = true;
+      hiddenShownCount = 0;
+      hiddenPasscodeStatus.textContent = '';
+    }
+
+    if (isLock) {
+      hiddenUnlockInput.value = '';
+      setFormMessage(hiddenUnlockMsg, '');
+    }
+
+    if (isForm) {
+      hiddenPasscodeIntro.textContent = view === 'set'
+        ? 'Choose a 4 to 8 digit passcode. Enter it each time you open Hidden notes on this device.'
+        : 'Choose a new 4 to 8 digit passcode for Hidden notes on this device.';
+      passcodeSaveBtn.textContent = view === 'set' ? 'Save passcode' : 'Save new passcode';
+      passcodeNewInput.value = '';
+      passcodeConfirmInput.value = '';
+      setFormMessage(passcodeFormMsg, '');
+    }
+  }
+
+  function openHiddenDialog() {
+    hiddenSession += 1;
+    passcodeBusy = false;
+    hiddenUnlocked = false;
+    if (!hiddenDialog.open) hiddenDialog.showModal();
+    if (passcode) {
+      setHiddenView('lock');
+      hiddenUnlockInput.focus({ preventScroll: true });
+    } else {
+      setHiddenView('list');
+      hiddenClose.focus({ preventScroll: true });
+    }
+  }
+
+  function resetHiddenDialog() {
+    hiddenSession += 1;
+    passcodeBusy = false;
+    hiddenUnlocked = false;
+    hiddenView = 'list';
+    hiddenShownCount = 0;
+    hiddenList.replaceChildren();
+    hiddenEmptyEl.hidden = true;
+    hiddenUnlockInput.value = '';
+    hiddenUnlockSubmit.disabled = false;
+    passcodeNewInput.value = '';
+    passcodeConfirmInput.value = '';
+    passcodeSaveBtn.disabled = false;
+    passcodeCancelBtn.disabled = false;
+    setFormMessage(hiddenUnlockMsg, '');
+    setFormMessage(passcodeFormMsg, '');
+    hiddenPasscodeStatus.textContent = '';
+  }
+
+  function closeHiddenDialog() {
+    if (!hiddenDialog.open) return;
+    hiddenDialog.close();
+    // Clear sensitive note text right away instead of waiting for the
+    // asynchronous close event.
+    resetHiddenDialog();
+  }
+
+  function focusPasscodeAction() {
+    const target = passcode ? hiddenChangePasscodeBtn : hiddenSetPasscodeBtn;
+    target.focus({ preventScroll: true });
+  }
+
+  function openPasscodeForm(view) {
+    hiddenSession += 1;
+    setHiddenView(view);
+    passcodeNewInput.focus({ preventScroll: true });
+  }
+
+  async function submitUnlock(event) {
+    event.preventDefault();
+    if (passcodeBusy || hiddenView !== 'lock' || !passcode) return;
+    filterPasscodeInput(hiddenUnlockInput);
+    const value = hiddenUnlockInput.value;
+    if (value.length < PASSCODE_MIN) {
+      setFormMessage(hiddenUnlockMsg, 'Enter your 4 to 8 digit passcode.', 'error');
+      hiddenUnlockInput.focus({ preventScroll: true });
+      return;
+    }
+
+    const session = hiddenSession;
+    passcodeBusy = true;
+    hiddenUnlockSubmit.disabled = true;
+    try {
+      const ok = await checkPasscode(value);
+      if (session !== hiddenSession) return;
+      if (!ok) {
+        hiddenUnlockInput.value = '';
+        setFormMessage(hiddenUnlockMsg, 'That passcode is not right. Try again.', 'error');
+        hiddenUnlockInput.focus({ preventScroll: true });
+        return;
+      }
+      hiddenUnlocked = true;
+      hiddenUnlockInput.value = '';
+      setFormMessage(hiddenUnlockMsg, '');
+      setHiddenView('list');
+      const firstUnhide = hiddenList.querySelector('.unhide-btn');
+      (firstUnhide || hiddenClose).focus({ preventScroll: true });
+    } catch (error) {
+      if (session !== hiddenSession) return;
+      setFormMessage(
+        hiddenUnlockMsg,
+        subtleCrypto() ? 'Could not check the passcode. Try again.' : 'Passcodes need HTTPS in this browser.',
+        'error'
+      );
+      hiddenUnlockInput.focus({ preventScroll: true });
+    } finally {
+      if (session === hiddenSession) {
+        passcodeBusy = false;
+        hiddenUnlockSubmit.disabled = false;
+      }
+    }
+  }
+
+  async function submitPasscodeForm(event) {
+    event.preventDefault();
+    if (passcodeBusy || (hiddenView !== 'set' && hiddenView !== 'change')) return;
+    filterPasscodeInput(passcodeNewInput);
+    filterPasscodeInput(passcodeConfirmInput);
+    const next = passcodeNewInput.value;
+    const confirm = passcodeConfirmInput.value;
+    if (next.length < PASSCODE_MIN) {
+      setFormMessage(passcodeFormMsg, 'Use 4 to 8 digits.', 'error');
+      passcodeNewInput.focus({ preventScroll: true });
+      return;
+    }
+    if (next !== confirm) {
+      setFormMessage(passcodeFormMsg, 'The passcodes do not match. Try again.', 'error');
+      passcodeConfirmInput.focus({ preventScroll: true });
+      return;
+    }
+
+    const mode = hiddenView;
+    const session = hiddenSession;
+    passcodeBusy = true;
+    passcodeSaveBtn.disabled = true;
+    passcodeCancelBtn.disabled = true;
+    try {
+      const record = await createPasscodeRecord(next);
+      if (session !== hiddenSession) return;
+      if (!savePasscode(record)) {
+        setFormMessage(passcodeFormMsg, 'Could not save the passcode. Storage may be full.', 'error');
+        return;
+      }
+      passcode = record;
+      hiddenUnlocked = true;
+      passcodeNewInput.value = '';
+      passcodeConfirmInput.value = '';
+      updateHiddenBar();
+      setHiddenView(
+        'list',
+        mode === 'change' ? 'Passcode changed.' : 'Passcode on. Hidden notes will ask for it next time.'
+      );
+      const firstUnhide = hiddenList.querySelector('.unhide-btn');
+      (firstUnhide || hiddenClose).focus({ preventScroll: true });
+    } catch (error) {
+      if (session !== hiddenSession) return;
+      setFormMessage(
+        passcodeFormMsg,
+        subtleCrypto() ? 'Could not save the passcode. Try again.' : 'Passcodes need HTTPS in this browser.',
+        'error'
+      );
+    } finally {
+      if (session === hiddenSession) {
+        passcodeBusy = false;
+        passcodeSaveBtn.disabled = false;
+        passcodeCancelBtn.disabled = false;
+      }
+    }
+  }
+
+  function removePasscode() {
+    if (!passcode || !hiddenUnlocked) return;
+    try {
+      localStorage.removeItem(PASSCODE_KEY);
+    } catch (error) {
+      setHiddenView('list', 'Could not remove the passcode. Try again.');
+      focusPasscodeAction();
+      return;
+    }
+    passcode = null;
+    updateHiddenBar();
+    setHiddenView('list', 'Passcode removed.');
+    const firstUnhide = hiddenList.querySelector('.unhide-btn');
+    (firstUnhide || hiddenClose).focus({ preventScroll: true });
   }
 
   function render() {
     const visible = [];
-    const hiddenNotes = [];
     for (const note of notes) {
-      if (hidden[note.id]) hiddenNotes.push(note);
-      else visible.push(note);
+      if (!hidden[note.id]) visible.push(note);
     }
 
     notesEl.replaceChildren();
@@ -407,9 +793,8 @@
     emptyHiddenEl.hidden = !(notes.length > 0 && visible.length === 0);
     countEl.textContent = visible.length === 1 ? '1 note' : `${visible.length} notes`;
 
-    hiddenToggleBtn.hidden = hiddenNotes.length === 0;
-    hiddenCountEl.textContent = String(hiddenNotes.length);
-    renderHiddenList(hiddenNotes);
+    updateHiddenBar();
+    refreshHiddenList();
 
     requestAnimationFrame(() => {
       notesEl.querySelectorAll('textarea').forEach(autoGrow);
@@ -605,13 +990,46 @@
   }
 
   function bindDialogs() {
-    hiddenToggleBtn.addEventListener('click', () => {
-      if (!hiddenDialog.open) hiddenDialog.showModal();
-    });
-    hiddenClose.addEventListener('click', () => hiddenDialog.close());
+    hiddenToggleBtn.addEventListener('click', openHiddenDialog);
+    hiddenClose.addEventListener('click', closeHiddenDialog);
     hiddenDialog.addEventListener('click', (event) => {
-      if (event.target === hiddenDialog) hiddenDialog.close();
+      if (event.target === hiddenDialog) closeHiddenDialog();
     });
+    hiddenDialog.addEventListener('cancel', resetHiddenDialog);
+    hiddenDialog.addEventListener('close', () => {
+      // Skip if the dialog was reopened before this queued close event ran.
+      if (!hiddenDialog.open) resetHiddenDialog();
+    });
+
+    hiddenUnlockForm.addEventListener('submit', submitUnlock);
+    hiddenUnlockInput.addEventListener('input', () => {
+      filterPasscodeInput(hiddenUnlockInput);
+      if (hiddenUnlockMsg.textContent) setFormMessage(hiddenUnlockMsg, '');
+    });
+
+    hiddenPasscodeForm.addEventListener('submit', submitPasscodeForm);
+    [passcodeNewInput, passcodeConfirmInput].forEach((input) => {
+      input.addEventListener('input', () => {
+        filterPasscodeInput(input);
+        if (passcodeFormMsg.textContent) setFormMessage(passcodeFormMsg, '');
+      });
+    });
+    passcodeCancelBtn.addEventListener('click', () => {
+      if (passcodeBusy) return;
+      setHiddenView('list');
+      focusPasscodeAction();
+    });
+    hiddenSetPasscodeBtn.addEventListener('click', () => openPasscodeForm('set'));
+    hiddenChangePasscodeBtn.addEventListener('click', () => openPasscodeForm('change'));
+    hiddenRemovePasscodeBtn.addEventListener('click', () => {
+      setHiddenView('remove');
+      hiddenRemoveCancel.focus({ preventScroll: true });
+    });
+    hiddenRemoveCancel.addEventListener('click', () => {
+      setHiddenView('list');
+      (passcode ? hiddenChangePasscodeBtn : hiddenSetPasscodeBtn).focus({ preventScroll: true });
+    });
+    hiddenRemoveConfirm.addEventListener('click', removePasscode);
 
     shareClose.addEventListener('click', () => shareDialog.close());
     shareDialog.addEventListener('click', (event) => {
@@ -632,7 +1050,10 @@
   addBtn.addEventListener('click', addNote);
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') persist();
+    if (document.visibilityState === 'hidden') {
+      persist();
+      closeHiddenDialog();
+    }
   });
   window.addEventListener('pagehide', persist);
   window.addEventListener('resize', () => {
@@ -647,6 +1068,7 @@
   }, 30000);
 
   load();
+  passcode = loadPasscode();
   render();
   if (firstRun) persist();
 

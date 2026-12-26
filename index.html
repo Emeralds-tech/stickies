@@ -40,6 +40,12 @@
         <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.4 9 7-.3 1.2-1.2 2.9-2.8 4.4M6.5 6.8C4.6 8.1 3.4 10 3 12c.5 2.6 4 7 9 7 1.5 0 2.8-.4 4-1"/>
       </svg>
       <span>Hidden notes</span>
+      <span class="hidden-lock" id="hidden-lock-badge" aria-hidden="true" hidden>
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        </svg>
+      </span>
       <span class="hidden-count" id="hidden-count">0</span>
       <svg class="hidden-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
@@ -69,11 +75,82 @@
       <div class="sheet-card">
         <button class="sync-close" id="hidden-close" type="button" aria-label="Close hidden notes">&times;</button>
         <h2 id="hidden-title">Hidden notes</h2>
-        <p class="sheet-intro">
-          Hidden on this device. Tap Unhide to put a note back on your board. Hiding isn't
-          locking — anyone using this device can open this list.
-        </p>
-        <div class="hidden-list" id="hidden-list"></div>
+
+        <div class="hidden-view" id="hidden-list-view" hidden>
+          <p class="sheet-intro" id="hidden-intro">
+            Hidden on this device. Tap Unhide to put a note back on your board.
+          </p>
+          <p class="hidden-empty" id="hidden-empty" hidden>No hidden notes right now.</p>
+          <div class="hidden-list" id="hidden-list"></div>
+          <div class="hidden-passcode-actions" id="hidden-passcode-actions">
+            <button class="passcode-action" id="hidden-set-passcode" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="10" rx="2"/>
+                <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+              </svg>
+              <span>Set a passcode</span>
+            </button>
+            <button class="passcode-action" id="hidden-change-passcode" type="button" hidden>Change passcode</button>
+            <button class="passcode-action passcode-action-danger" id="hidden-remove-passcode" type="button" hidden>Remove passcode</button>
+          </div>
+          <p class="form-msg" id="hidden-passcode-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="hidden-view" id="hidden-lock-view" hidden>
+          <div class="lock-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="11" width="14" height="10" rx="2"/>
+              <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+            </svg>
+          </div>
+          <p class="sheet-intro">Enter your passcode to view notes hidden on this device.</p>
+          <form class="passcode-form" id="hidden-unlock-form" novalidate>
+            <label class="sync-label" for="hidden-unlock-input">Passcode</label>
+            <input class="sync-input passcode-input" id="hidden-unlock-input" type="password"
+                   inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"
+                   placeholder="4–8 digits" aria-describedby="hidden-unlock-msg">
+            <p class="form-msg" id="hidden-unlock-msg" role="status" aria-live="polite"></p>
+            <div class="sync-actions">
+              <button class="sync-primary" id="hidden-unlock-submit" type="submit">Unlock</button>
+            </div>
+          </form>
+          <p class="passcode-note">
+            Your passcode stays on this device and can't be recovered if you forget it.
+          </p>
+        </div>
+
+        <div class="hidden-view" id="hidden-passcode-view" hidden>
+          <p class="sheet-intro" id="hidden-passcode-intro"></p>
+          <form class="passcode-form" id="hidden-passcode-form" novalidate>
+            <label class="sync-label" for="passcode-new">New passcode</label>
+            <input class="sync-input passcode-input" id="passcode-new" type="password"
+                   inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"
+                   placeholder="4–8 digits" aria-describedby="passcode-form-msg">
+            <label class="sync-label" for="passcode-confirm">Confirm passcode</label>
+            <input class="sync-input passcode-input" id="passcode-confirm" type="password"
+                   inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"
+                   placeholder="Enter it again" aria-describedby="passcode-form-msg">
+            <p class="form-msg" id="passcode-form-msg" role="status" aria-live="polite"></p>
+            <div class="sync-actions">
+              <button class="sync-primary" id="passcode-save" type="submit">Save passcode</button>
+              <button class="sync-secondary" id="passcode-cancel" type="button">Cancel</button>
+            </div>
+          </form>
+          <p class="passcode-note">
+            Stored only on this device. There is no passcode reset in the app.
+          </p>
+        </div>
+
+        <div class="hidden-view" id="hidden-remove-view" hidden>
+          <p class="sheet-intro">
+            Hidden notes will open without a passcode on this device. Anyone using this device
+            will be able to see the Hidden notes list.
+          </p>
+          <div class="sync-actions">
+            <button class="sync-primary" id="hidden-remove-confirm" type="button">Remove passcode</button>
+            <button class="sync-secondary" id="hidden-remove-cancel" type="button">Cancel</button>
+          </div>
+        </div>
       </div>
     </dialog>
 
