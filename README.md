@@ -12,6 +12,8 @@ Built as a tiny installable web app (PWA), so it opens full-screen from your hom
 
 - Unlimited sticky notes with six paper colors
 - Autosave to your device, with delete + undo
+- Share a note to WhatsApp, email, or any other app through your device's share sheet
+- Hide notes from your board and bring them back from the Hidden notes tray
 - Optional cross-device sync with email sign-in
 - Local-first: notes work offline; sync starts only when you sign in
 - Deletions sync too, with undo on the device where you deleted
@@ -72,6 +74,14 @@ The email is only used as your account name. This project has email confirmation
 
 The first-run welcome note is local-only. It disappears once your account has real notes, so it is not duplicated on every device.
 
+## Share and hide notes
+
+- Every note has **Share**, **Hide**, and **Delete** buttons in its top-right corner.
+- **Share** opens your phone's or computer's share sheet, so you can send the note through WhatsApp, email, messages, or any other app. If the browser has no share sheet, Stickies shows a small share dialog with **WhatsApp**, **Email**, and **Copy text** instead. In the floating Android app, Share opens Android's share sheet.
+- **Hide** tucks a note away from the main board. The **Hidden notes** bar at the top shows how many notes are hidden; tap it to preview them and **Unhide** any note. Right after hiding, **Undo** in the toast brings the note back too.
+- Hiding is local to each device. The note itself (text and color) still syncs as usual, but whether it is hidden is not uploaded, so a note hidden on one device can still be visible on another.
+- Hidden notes are not locked or encrypted. Anyone using the device can open the Hidden notes list.
+
 ## Where your notes live
 
 **Without signing in:** notes are stored in your browser's `localStorage` on that device. They are not uploaded anywhere. Clearing site data, resetting the phone, or uninstalling the browser removes them.
@@ -121,7 +131,7 @@ After changing deployed files, the service worker refreshes them in the backgrou
 ```
 index.html            App shell
 styles.css            All styles
-app.js                Notes, autosave, undo, interactions
+app.js                Notes, autosave, undo, share, hide, interactions
 config.js             Supabase URL + public anon key
 sync-core.js          Local/remote merge logic
 sync.js               Sign-in and background sync

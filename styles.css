@@ -233,6 +233,65 @@ button {
   padding-top: 8px;
 }
 
+.hidden-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: -10px 0 24px;
+  padding: 9px 10px 9px 12px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(87, 66, 32, 0.1);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.hidden-toggle:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.hidden-toggle > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hidden-toggle .hidden-chevron {
+  width: 15px;
+  height: 15px;
+  margin-left: 1px;
+  opacity: 0.65;
+}
+
+.hidden-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  margin-left: auto;
+  padding: 2px 7px;
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  background: rgba(53, 47, 36, 0.09);
+  border-radius: 999px;
+}
+
 .note {
   position: relative;
   padding: 38px 20px 11px;
@@ -299,38 +358,54 @@ button {
   clip-path: polygon(0 8%, 4% 0, 97% 4%, 100% 14%, 98% 90%, 94% 100%, 4% 96%, 0 86%);
 }
 
-.delete {
+.note-tools {
   position: absolute;
   top: 4px;
   right: 4px;
+  display: flex;
+  gap: 0;
+  align-items: center;
+}
+
+.note-tool {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   padding: 0;
   color: inherit;
-  font-size: 23px;
-  font-weight: 400;
-  line-height: 1;
   cursor: pointer;
   background: transparent;
   border: 0;
   border-radius: 50%;
-  opacity: 0.32;
+  opacity: 0.42;
   transition: opacity 140ms ease, background-color 140ms ease;
 }
 
-.delete::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
+.note-tool svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.delete:hover,
-.delete:focus-visible {
-  background: rgba(0, 0, 0, 0.06);
-  opacity: 0.85;
+.note-tool:hover,
+.note-tool:focus-visible {
+  background: rgba(0, 0, 0, 0.07);
+  opacity: 0.88;
+}
+
+.note-tool:disabled {
+  cursor: default;
+  opacity: 0.2;
+}
+
+.note-tool:disabled:hover {
+  background: transparent;
+  opacity: 0.2;
 }
 
 .note textarea {
@@ -569,7 +644,9 @@ button {
   text-underline-offset: 3px;
 }
 
-.sync-dialog {
+.sync-dialog,
+.hidden-dialog,
+.share-dialog {
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   margin: auto;
@@ -580,20 +657,31 @@ button {
   border: 1px solid rgba(87, 66, 32, 0.16);
   border-radius: 18px;
   box-shadow: 0 24px 60px -16px rgba(40, 32, 18, 0.5);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(87, 66, 32, 0.35) transparent;
 }
 
-.sync-dialog::backdrop {
+.hidden-dialog,
+.share-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.sync-dialog::backdrop,
+.hidden-dialog::backdrop,
+.share-dialog::backdrop {
   background: rgba(28, 23, 16, 0.44);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
 
-.sync-card {
+.sync-card,
+.sheet-card {
   position: relative;
   padding: 25px 22px 22px;
 }
 
-.sync-card h2 {
+.sync-card h2,
+.sheet-card h2 {
   margin: 0 0 8px;
   font-family: var(--hand);
   font-size: 34px;
@@ -601,7 +689,8 @@ button {
   line-height: 1.1;
 }
 
-.sync-intro {
+.sync-intro,
+.sheet-intro {
   margin: 0 0 18px;
   color: var(--muted);
   font-size: 13.5px;
@@ -736,17 +825,200 @@ button {
   color: #557d38;
 }
 
+.hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hidden-note {
+  padding: 13px 14px 11px;
+  color: var(--note-ink, #4a3b0f);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 34%),
+    var(--note-bg, #ffef9f);
+  border: 1px solid rgba(70, 50, 15, 0.06);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 3px rgba(70, 50, 20, 0.07),
+    0 12px 20px -16px rgba(70, 50, 20, 0.5);
+}
+
+.hidden-note-text {
+  max-height: 7em;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--hand);
+  font-size: 19.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(70, 50, 15, 0.35) transparent;
+}
+
+.hidden-note-text.is-empty {
+  font-family: var(--ui);
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.55;
+}
+
+.hidden-note-foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+}
+
+.hidden-note-foot time {
+  overflow: hidden;
+  font-family: var(--ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.55;
+}
+
+.unhide-btn {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  padding: 6px 11px 6px 9px;
+  color: inherit;
+  font: inherit;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(70, 50, 15, 0.16);
+  border-radius: 999px;
+  transition: background-color 140ms ease;
+}
+
+.unhide-btn:hover {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.unhide-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share-preview {
+  max-height: 170px;
+  margin: 0 0 16px;
+  padding: 13px 15px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--note-ink, #4a3b0f);
+  font-family: var(--hand);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.38;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(70, 50, 15, 0.35) transparent;
+  user-select: text;
+  -webkit-user-select: text;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 38%),
+    var(--note-bg, #ffef9f);
+  border: 1px solid rgba(70, 50, 15, 0.06);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 3px rgba(70, 50, 20, 0.07),
+    0 12px 20px -16px rgba(70, 50, 20, 0.5);
+}
+
+.share-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-option {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 13px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(87, 66, 32, 0.16);
+  border-radius: 11px;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.share-option:hover {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(87, 66, 32, 0.26);
+  transform: translateY(-1px);
+}
+
+.share-option:active {
+  transform: translateY(0);
+}
+
+.share-option svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share-option[data-kind="whatsapp"] svg {
+  color: #2f855a;
+}
+
+.share-hint {
+  min-height: 1.35em;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* The floating Android panel is narrower than a normal phone viewport. */
 @media (max-width: 340px) {
-  .sync-card {
+  .sync-card,
+  .sheet-card {
     padding: 22px 16px 18px;
   }
 
-  .sync-card h2 {
+  .sync-card h2,
+  .sheet-card h2 {
     font-size: 30px;
   }
 
-  .sync-intro {
+  .sync-intro,
+  .sheet-intro {
     margin-bottom: 14px;
     font-size: 12.5px;
   }
@@ -756,10 +1028,82 @@ button {
     gap: 8px;
     margin-top: 14px;
   }
+
+  .note-tool {
+    width: 32px;
+    height: 32px;
+  }
+
+  .note-tools {
+    right: 3px;
+  }
+
+  .tape {
+    left: 36%;
+    width: 72px;
+  }
+}
+
+@media (max-width: 300px) {
+  .app {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .top {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .top h1 {
+    font-size: 36px;
+  }
+
+  .count {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .note {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .swatches {
+    gap: 3px;
+  }
+
+  .swatch {
+    width: 22px;
+    height: 22px;
+  }
+
+  .time {
+    font-size: 10px;
+  }
+
+  .tape {
+    left: 38%;
+  }
+
+  .fab {
+    right: 14px;
+  }
 }
 
 .swatch:focus-visible,
-.delete:focus-visible,
+.note-tool:focus-visible,
+.unhide-btn:focus-visible,
+.hidden-toggle:focus-visible,
+.share-option:focus-visible,
 .fab:focus-visible,
 .toast button:focus-visible,
 .sync-btn:focus-visible,
@@ -826,13 +1170,43 @@ button {
     color: #d8bd7c;
   }
 
-  .sync-dialog {
+  .sync-dialog,
+  .hidden-dialog,
+  .share-dialog {
     border-color: rgba(255, 255, 255, 0.12);
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
   }
 
   .sync-close:hover,
   .sync-close:focus-visible {
     background: rgba(255, 255, 255, 0.08);
+  }
+
+  .hidden-toggle {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .hidden-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .hidden-count {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .share-option {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(255, 255, 255, 0.13);
+  }
+
+  .share-option:hover {
+    background: rgba(255, 255, 255, 0.095);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .share-option[data-kind="whatsapp"] svg {
+    color: #84d6a1;
   }
 
   .sync-input {
